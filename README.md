@@ -135,7 +135,7 @@ The full rule file is in [`detection-rules/local_rules.xml`](detection-rules/loc
 
 # PHASE THREE: AI Integration
 
-[`ai-triage/triage.py`](ai-triage/triage.py) watches Wazuh's alert file and sends each alert at level 8 or higher to Google Gemini. It asks for a short summary, a severity rating, the MITRE technique, the key evidence, and recommended next steps, and saves the answer as a Markdown report.
+[`triage.py`](triage.py) watches Wazuh's alert file and sends each alert at level 8 or higher to Google Gemini. It asks for a short summary, a severity rating, the MITRE technique, the key evidence, and recommended next steps, and saves the answer as a Markdown report.
 
 - Only the useful fields are sent (time, agent, rule, event data), not the whole alert.
 - The prompt tells the model to only use details that are in the alert.
