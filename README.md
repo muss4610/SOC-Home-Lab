@@ -2,7 +2,7 @@
 
 I built a small SOC (security operations center) lab at home to practice what a security analyst actually does: watch a Windows machine, catch suspicious activity in a SIEM, defend against it, and write it up. I tested three common attacker techniques, mapped each one to MITRE ATT&CK, wrote my own detection rule, and built a Python script that uses AI to summarize high-severity alerts.
 
-![Lab diagram](diagrams/network-diagram.png)
+<img width="1520" height="568" alt="network-diagram" src="https://github.com/user-attachments/assets/c0f0248e-e96e-4c9d-bacb-2f39c4b454a9" />
 
 ## Scope
 Everything was done in an isolated virtual lab on my own computer. No real systems, accounts, or networks were involved. The test activity was harmless (a test user, a scheduled task that opens Notepad) and was cleaned up after each test.
@@ -13,7 +13,7 @@ Everything was done in an isolated virtual lab on my own computer. No real syste
 |---|---|---|---|
 | Ubuntu Desktop | Wazuh SIEM (manager, indexer, dashboard) | 10.0.2.10 (static) | 12 GB RAM, 4 CPUs, 60 GB disk |
 | Windows 11 Enterprise (eval) | Target endpoint | 10.0.2.x | Sysmon + Wazuh agent (`win-target`) |
-| Kali Linux | Attacker | 10.0.2.x | Planned for network-based tests |
+
 
 - **Hypervisor:** VirtualBox
 - **Network:** a VirtualBox NAT Network (`soclab`, 10.0.2.0/24). The VMs can talk to each other and reach the internet for downloads, but my home network can't reach into the lab.
@@ -21,20 +21,43 @@ Everything was done in an isolated virtual lab on my own computer. No real syste
 - **Endpoint logging:** Sysmon with the SwiftOnSecurity config, plus Windows Security logs
 - **AI:** Google Gemini API (free tier)
 
-### How the pieces fit
+  
+
+### What's actually going on
 - **Sysmon** records detailed activity on Windows: every process, its full command line, network connections, and file changes.
 - The **Wazuh agent** sends Windows Security logs and Sysmon logs to the Wazuh server.
 - **Wazuh** matches the logs against detection rules and raises alerts.
 - My **AI triage script** picks up high-severity alerts and writes a short incident summary.
 
-## Building the Lab
+# PHASE ONE: Setting up the lab
 
-1. Created the three VMs and put them on the same NAT Network.
-2. Gave the Wazuh server a static IP so the agent always knows where to send logs.
-3. Installed Wazuh on Ubuntu with the official installation assistant.
-4. Installed Sysmon on Windows with the SwiftOnSecurity config.
-5. Deployed the Wazuh agent on Windows and pointed it at `10.0.2.10`.
-6. Added the Sysmon log channel to the agent's `ossec.conf` so Sysmon events reach Wazuh:
+
+1. Created the two VMs and put them on the same NAT Network.
+3. Gave the Wazuh server a static IP so the agent always knows where to send logs.
+4. Installed Wazuh on Ubuntu with the official installation assistant.
+5. Installed Sysmon on Windows with the SwiftOnSecurity config.
+6. Deployed the Wazuh agent on Windows and pointed it at `10.0.2.10`.
+7. Added the Sysmon log channel to the agent's `ossec.conf` so Sysmon events reach Wazuh:
+
+# Phase One Screenshots
+  ## Nat network setup
+
+  
+  <img width="961" height="745" alt="NATNETWORK" src="https://github.com/user-attachments/assets/8a75b33b-c8e0-462a-a6e8-a0029ed575e0" />
+
+  ## Wazuh active and static IP check through Kali
+
+
+  <img width="1279" height="848" alt="ubuntuactiev" src="https://github.com/user-attachments/assets/c9c5b06d-e3f7-42fe-a9a1-508bb8688b8a" />
+  <img width="1077" height="630" alt="PingWAZUH" src="https://github.com/user-attachments/assets/35647154-2beb-4c56-8cd6-0863e7fd551a" />
+
+  ## Downloaded Sysmon and Wazuh Agent for Windows
+
+
+  <img width="1303" height="732" alt="Sysmonrunnin" src="https://github.com/user-attachments/assets/caf7964c-7a97-4a68-bfc5-5b2eb7833aef" />
+  <img width="1308" height="733" alt="Screenshot (36)" src="https://github.com/user-attachments/assets/afdf8e44-f69d-4956-96ad-cb91694bdc36" />
+  <img width="1391" height="804" alt="Screenshot (37)" src="https://github.com/user-attachments/assets/742c94e2-0706-4a75-a3bb-2d44fd3e8e73" />
+
 
 ```xml
 <localfile>
@@ -43,10 +66,9 @@ Everything was done in an isolated virtual lab on my own computer. No real syste
 </localfile>
 ```
 
-![Agent active](screenshots/agent-active.png)
-![Sysmon events in Wazuh](screenshots/sysmon-in-wazuh.png)
 
-## Tests and Detections
+
+# PHASE TWO: Tests and Detections
 
 Before testing, I recorded a baseline of what normal alerts on the Windows machine looked like, so the test activity would stand out.
 
@@ -69,19 +91,21 @@ net accounts /lockoutthreshold:5 /lockoutduration:15 /lockoutwindow:15
 
 After 5 wrong passwords, the account locked, and even the correct password was rejected. Wazuh caught the lockout as Event ID 4740.
 
-![Failed logins](screenshots/failed-logins-list.png)
-![Lockout alert](screenshots/lockout-alert.png)
+<img width="1389" height="809" alt="wazuh log fail" src="https://github.com/user-attachments/assets/bd9deedb-7730-410c-b481-d8cde748b63f" />
+<img width="1391" height="810" alt="lockout" src="https://github.com/user-attachments/assets/7e3798fb-a2b8-479a-88cc-c0ff8298fcd9" />
+
 
 ### Test 2: Adding a User to Administrators (T1098)
 Attackers often give themselves admin rights after getting into an account. I added the test user to the local Administrators group. Wazuh alerted on Event ID 4732, and Sysmon showed the exact command that was run, which the Windows Security log doesn't show.
 
-![Admin group alert](screenshots/admin-added-alert.png)
-![Sysmon command line](screenshots/sysmon-command.png)
+<img width="1389" height="803" alt="adminadde" src="https://github.com/user-attachments/assets/413fed07-112c-43a9-8c09-025249684515" />
+<img width="1384" height="804" alt="sysmoncommand" src="https://github.com/user-attachments/assets/de1d805a-2ab6-4a10-b5ff-34bf96d6ad2c" />
 
 ### Test 3: Scheduled Task Persistence (T1053.005)
 Attackers use scheduled tasks to make their program run again automatically, even after a reboot. I created a harmless task named `WindowsUpdateHelper` (a normal-looking name, the way attackers try to blend in) that opens Notepad. Wazuh alerted on Event ID 4698, and Sysmon logged the `schtasks` command.
 
-![Scheduled task alert](screenshots/task-alert.png)
+<img width="1389" height="805" alt="Screenshot (51)" src="https://github.com/user-attachments/assets/70db608c-25a4-4fd4-a9cf-ea5e71543395" />
+
 
 ## Custom Detection Rule
 
@@ -107,9 +131,9 @@ Wazuh already alerted when a user was added to Administrators, but at its defaul
 
 The full rule file is in [`detection-rules/local_rules.xml`](detection-rules/local_rules.xml).
 
-![Custom rule alert](screenshots/custom-rule-alert.png)
+<img width="1389" height="809" alt="customrule" src="https://github.com/user-attachments/assets/5b0a9280-df9a-41e4-9080-1f332c53cb2f" />
 
-## AI Alert Triage
+# PHASE THREE: AI Integration
 
 [`ai-triage/triage.py`](ai-triage/triage.py) watches Wazuh's alert file and sends each alert at level 8 or higher to Google Gemini. It asks for a short summary, a severity rating, the MITRE technique, the key evidence, and recommended next steps, and saves the answer as a Markdown report.
 
@@ -120,7 +144,8 @@ The full rule file is in [`detection-rules/local_rules.xml`](detection-rules/loc
 
 Sample reports are in [`ai-triage/sample-reports/`](ai-triage/sample-reports/).
 
-![AI triage output](screenshots/ai-triage.png)
+<img width="1268" height="792" alt="Screenshot (58)" src="https://github.com/user-attachments/assets/6cd5ed14-497c-4dc4-ac4e-205c6ed734a8" />
+<img width="1265" height="795" alt="Screenshot (59)" src="https://github.com/user-attachments/assets/ed5305f1-a597-4cde-b742-88c1238efe32" />
 
 ### AI vs. My Analysis
 <!-- Fill this in: what the AI got right, what it missed or overstated, compared to what actually happened in each test. -->
