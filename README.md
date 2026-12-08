@@ -142,7 +142,6 @@ The full rule file is in [`detection-rules/local_rules.xml`](detection-rules/loc
 - The API key is stored in a `.env` file that's locked down and kept out of this repo.
 - I used Gemini's free tier because this is test data. I wouldn't send real company alerts to a free AI service, since free tiers can use your data to improve their models.
 
-Sample reports are in [`ai-triage/sample-reports/`](ai-triage/sample-reports/).
 
 <img width="1268" height="792" alt="Screenshot (58)" src="https://github.com/user-attachments/assets/6cd5ed14-497c-4dc4-ac4e-205c6ed734a8" />
 <img width="1265" height="795" alt="Screenshot (59)" src="https://github.com/user-attachments/assets/ed5305f1-a597-4cde-b742-88c1238efe32" />
@@ -173,3 +172,7 @@ Sample reports are in [`ai-triage/sample-reports/`](ai-triage/sample-reports/).
 - Add more custom rules for other high-value events
 - Send AI summaries to a Discord or Slack channel
 - Add a firewall (pfSense) between the attacker and target networks
+
+## My detailed personal notes, enhanced by AI. 
+[SOC Home Lab — Project Notes.pdf](https://github.com/user-attachments/files/36016398/SOC.Home.Lab.Project.Notes.pdf)
+
